@@ -1,0 +1,15 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/tap-protocol",
+    "crates/tap-server",
+    "crates/tap-cli",
+    "crates/tap-gui",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+
+[workspace.dependencies]
+tap-protocol = { path = "crates/tap-protocol" }
