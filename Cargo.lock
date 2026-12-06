@@ -10,6 +10,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "tap-engine"
+version = "0.1.0"
+dependencies = [
+ "tap-protocol",
+]
+
+[[package]]
 name = "tap-gui"
 version = "0.1.0"
 dependencies = [
@@ -24,5 +31,6 @@ version = "0.1.0"
 name = "tap-server"
 version = "0.1.0"
 dependencies = [
+ "tap-engine",
  "tap-protocol",
 ]

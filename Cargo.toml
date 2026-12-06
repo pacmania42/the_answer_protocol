@@ -2,6 +2,7 @@
 resolver = "2"
 members = [
     "crates/tap-protocol",
+    "crates/tap-engine",
     "crates/tap-server",
     "crates/tap-cli",
     "crates/tap-gui",
@@ -13,6 +14,7 @@ edition = "2024"
 
 [workspace.dependencies]
 tap-protocol = { path = "crates/tap-protocol" }
+tap-engine = { path = "crates/tap-engine" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

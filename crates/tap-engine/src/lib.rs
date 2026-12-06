@@ -1,8 +1,10 @@
-#![allow(dead_code)] // TODO(B): remove once World is used.
-
 //! The game world: rooms, items, NPCs, combat, quests.
 //!
 //! Owner: B. No networking in here, only state and rules.
+//!
+//! TODO(B): agree `Outcome` with A before filling this in.
+
+#![allow(dead_code)] // TODO(B): remove once World is used.
 
 pub struct World {
     // TODO(B): rooms, players, items, npcs, quests.

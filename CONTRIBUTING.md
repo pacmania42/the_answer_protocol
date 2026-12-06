@@ -4,11 +4,11 @@ Never edit a file someone else owns. Open an issue or ask.
 
 | Owner | Scope | Files |
 | --- | --- | --- |
-| A | Protocol, server networking, CLI | `crates/tap-protocol/**`, `crates/tap-server/src/main.rs`, `crates/tap-cli/**` |
-| B | World, items, NPCs, combat, quests | `crates/tap-server/src/game.rs`, `world/**` |
+| A | Protocol, server networking, CLI | `crates/tap-protocol/**`, `crates/tap-server/**`, `crates/tap-cli/**` |
+| B | World, items, NPCs, combat, quests | `crates/tap-engine/**`, `world/**` |
 | C | GUI | `crates/tap-gui/**` |
 
-`tap-protocol` is shared by all three binaries: agree changes as a group first.
+`tap-protocol` is shared by every crate: agree changes as a group first.
 
 ## Git rules
 
@@ -18,7 +18,7 @@ Breaking these scores 0. Run `make lint` before every push.
 | --- | --- |
 | Commit | `type(scope): lowercase summary` ([Conventional Commits](https://www.conventionalcommits.org/)) |
 | Types | `feat` `fix` `docs` `test` `refactor` `chore` |
-| Scopes | `protocol` `server` `cli` `gui` `world` `build`; omit for repo-wide changes |
+| Scopes | `protocol` `engine` `server` `cli` `gui` `world` `build`; omit for repo-wide changes |
 | Size | One logical change per commit. If the summary needs "and", split it. |
 | Branch | `type/slug`, same type as the commit: `feat/tcp-echo`. Scratch branches are checked too |
 | Into `main` | PR + 1 review, merged by a teammate with a merge commit. Never squash. |

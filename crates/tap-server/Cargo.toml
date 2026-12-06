@@ -5,6 +5,7 @@ edition.workspace = true
 
 [dependencies]
 tap-protocol.workspace = true
+tap-engine.workspace = true
 
 [lints]
 workspace = true
