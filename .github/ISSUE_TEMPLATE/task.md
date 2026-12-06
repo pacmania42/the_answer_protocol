@@ -17,7 +17,3 @@ labels: ''
 ## Notes
 
 <!-- Hints, RFC sections, gotchas. Delete this section if empty. -->
-
-## Depends on
-
-<!-- #12, or "nothing" -->

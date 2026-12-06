@@ -47,7 +47,7 @@ Assignees and milestones say who and when; the only labels are
 `area:protocol|server|cli|gui|world`, `needs-decision`, `blocked`.
 
 `Backlog → Ready → In progress → In review → Done`. *Ready* needs a "Done when"
-line and no open blocker. Max 2 cards in progress each.
+line and no blocker (`-is:blocked`). Max 2 cards in progress each.
 
 ## Example
 
