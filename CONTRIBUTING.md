@@ -12,7 +12,7 @@ Never edit a file someone else owns. Open an issue or ask.
 
 ## Git rules
 
-Breaking these scores 0. Check with `./tools/gitinette` before every push.
+Breaking these scores 0. Run `make lint` before every push.
 
 | | |
 | --- | --- |
@@ -67,6 +67,9 @@ PR body `Closes #4`. B reviews and merges.
 
 ```sh
 make build        # compile everything
+make test
+make lint         # fmt, clippy, gitinette
+make clean
 make run-server
 make run-client
 make run-gui
