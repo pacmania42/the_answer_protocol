@@ -2,6 +2,7 @@
 use std::str::FromStr;
 
 /// A command sent by a client
+#[derive(Debug, PartialEq)]
 pub enum Command {
     Look,
     Quit,
@@ -23,12 +24,14 @@ pub enum Command {
     GroupLeave,
 }
 
+#[derive(Debug, PartialEq)]
 pub enum Scope {
     Global,
     Room,
     Group,
 }
 
+#[derive(Debug, PartialEq)]
 pub enum ParseError {
     BadArguments,
     UnknownCommand,
@@ -136,5 +139,132 @@ impl FromStr for Command {
             "CHAT" => chat_args(args),
             _ => Err(ParseError::UnknownCommand),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn look_takes_no_arguments() {
+        assert_eq!("LOOK".parse::<Command>(), Ok(Command::Look));
+    }
+
+    #[test]
+    fn unknown_verb_is_rejected() {
+        assert_eq!("FOO".parse::<Command>(), Err(ParseError::UnknownCommand));
+    }
+
+    #[test]
+    fn verb_is_case_insensitive() {
+        assert_eq!("look".parse::<Command>(), Ok(Command::Look));
+        assert_eq!("LoOk".parse::<Command>(), Ok(Command::Look));
+    }
+
+    #[test]
+    fn take_keeps_multi_word_name() {
+        assert_eq!(
+            "TAKE Healing Potion".parse::<Command>(),
+            Ok(Command::Take {
+                item: "Healing Potion".to_string()
+            })
+        );
+    }
+
+    #[test]
+    fn arguments_keep_their_case() {
+        assert_eq!(
+            "take Healing Potion".parse::<Command>(),
+            Ok(Command::Take {
+                item: "Healing Potion".to_string()
+            })
+        );
+    }
+
+    #[test]
+    fn trailing_newline_is_tolerated() {
+        assert_eq!("LOOK\n".parse::<Command>(), Ok(Command::Look));
+        assert_eq!("LOOK\r".parse::<Command>(), Ok(Command::Look));
+        assert_eq!("LOOK\r\n".parse::<Command>(), Ok(Command::Look));
+    }
+
+    #[test]
+    fn extra_arguments_are_rejected() {
+        assert_eq!(
+            "LOOK extra".parse::<Command>(),
+            Err(ParseError::BadArguments)
+        );
+    }
+
+    #[test]
+    fn missing_argument_is_rejected() {
+        assert_eq!("TAKE".parse::<Command>(), Err(ParseError::BadArguments));
+    }
+
+    #[test]
+    fn single_token_arguments_reject_a_second_token() {
+        assert_eq!(
+            "MOVE north extra".parse::<Command>(),
+            Err(ParseError::BadArguments)
+        );
+        assert_eq!(
+            "CONNECT alice bob".parse::<Command>(),
+            Err(ParseError::BadArguments)
+        );
+    }
+
+    #[test]
+    fn chat_keeps_the_whole_message() {
+        assert_eq!(
+            "CHAT GLOBAL Hello everyone".parse::<Command>(),
+            Ok(Command::Chat {
+                scope: Scope::Global,
+                message: "Hello everyone".to_string()
+            })
+        );
+    }
+
+    #[test]
+    fn chat_rejects_an_unknown_scope() {
+        assert_eq!(
+            "CHAT NOPE hi".parse::<Command>(),
+            Err(ParseError::BadArguments)
+        );
+    }
+
+    #[test]
+    fn group_subcommands_parse() {
+        assert_eq!("GROUP CREATE".parse::<Command>(), Ok(Command::GroupCreate));
+        assert_eq!("GROUP LEAVE".parse::<Command>(), Ok(Command::GroupLeave));
+        assert_eq!(
+            "GROUP INVITE bob".parse::<Command>(),
+            Ok(Command::GroupInvite {
+                username: "bob".to_string()
+            })
+        );
+        assert_eq!(
+            "GROUP JOIN guild".parse::<Command>(),
+            Ok(Command::GroupJoin {
+                group: "guild".to_string()
+            })
+        );
+    }
+
+    #[test]
+    fn empty_line_is_unknown() {
+        assert_eq!("".parse::<Command>(), Err(ParseError::UnknownCommand));
+        assert_eq!("   ".parse::<Command>(), Err(ParseError::UnknownCommand));
+    }
+
+    #[test]
+    fn multi_byte_input_does_not_panic() {
+        assert_eq!(
+            "TAKE é€🙂".parse::<Command>(),
+            Ok(Command::Take {
+                item: "é€🙂".to_string()
+            })
+        );
+        assert_eq!("é".parse::<Command>(), Err(ParseError::UnknownCommand));
     }
 }
