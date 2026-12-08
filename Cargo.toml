@@ -15,6 +15,9 @@ edition = "2024"
 [workspace.dependencies]
 tap-protocol = { path = "crates/tap-protocol" }
 tap-engine = { path = "crates/tap-engine" }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.157"
+jiff = "1.1.0"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
