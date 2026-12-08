@@ -88,3 +88,12 @@ RFC:9.4 recommends 1024 bytes per line. The server reads at most 1024 bytes
 including the terminating LF, so a command may carry 1023 bytes. The limit is
 counted in bytes, not characters, so a line of multi-byte UTF-8 holds fewer
 characters.
+
+### Command parsing
+
+- Multi-word arguments are accepted only for these commands: `TAKE`, `DROP`,
+  `TALK`, `ATTACK`, `QUEST` (RFC:8.4). `MOVE`, `CONNECT`, `GROUP INVITE` and
+  `GROUP JOIN` take a single token (because those are composed commands nnd need a clear delimiter).
+- A trailing `\r`, `\n` or `\r\n` is accepted. RFC:4.1 ends a command with `LF`
+  while RFC:3's `connect-command` ends with `CRLF`, so both are fine.
+- An unknown `GROUP` subcommand responds with `ERR 400 BAD_ARGUMENTS`.
