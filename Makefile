@@ -1,6 +1,6 @@
 CARGO ?= cargo
 
-.PHONY: build test lint clean run-server run-client run-gui
+.PHONY: build test lint lint-code clean run-server run-client run-gui
 
 build:
 	$(CARGO) build --workspace
@@ -8,10 +8,12 @@ build:
 test:
 	$(CARGO) test --workspace
 
-lint:
+lint: lint-code
+	@if [ -x ./tools/gitinette ]; then ./tools/gitinette --repo .; else echo "gitinette: not found, skipped"; fi
+
+lint-code:
 	$(CARGO) fmt --all -- --check
 	$(CARGO) clippy --workspace --all-targets -- -D warnings
-	@if [ -x ./tools/gitinette ]; then ./tools/gitinette --repo .; else echo "gitinette: not found, skipped"; fi
 
 run-server:
 	$(CARGO) run -p tap-server

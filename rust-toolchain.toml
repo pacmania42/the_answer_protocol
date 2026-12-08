@@ -1,3 +1,4 @@
-# this pins the rust version
+# Pins the exact toolchain for everyone, CI included.
 [toolchain]
-channel = "stable"
+channel = "1.99.1"
+components = ["clippy", "rustfmt"]
