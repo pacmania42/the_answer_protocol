@@ -50,6 +50,15 @@ pub enum Response {
     Error(ErrorKind),
 }
 
+impl Response {
+    pub fn code(&self) -> Option<u16> {
+        match self {
+            Response::Error(kind) => Some(kind.code()),
+            _ => None,
+        }
+    }
+}
+
 impl fmt::Display for Response {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
