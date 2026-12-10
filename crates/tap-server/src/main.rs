@@ -150,3 +150,87 @@ fn main() -> std::io::Result<()> {
 
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const GREETING: &str = "OK hello proto=1\n";
+
+    /// Run a whole session against in-memory input and return everything written back.
+    fn session(input: &str) -> String {
+        let mut reader = input.as_bytes();
+        let mut output = Vec::new();
+        run_session(&mut reader, &mut output, "test").expect("in-memory I/O cannot fail");
+        String::from_utf8(output).expect("the server only writes UTF-8")
+    }
+
+    #[test]
+    fn greeting_comes_before_the_first_read() {
+        assert_eq!(session(""), GREETING);
+    }
+
+    #[test]
+    fn connect_then_quit_is_the_happy_path() {
+        assert_eq!(
+            session("CONNECT alice\nQUIT\n"),
+            format!("{GREETING}OK connected\nOK bye\n")
+        );
+    }
+
+    #[test]
+    fn commands_before_connect_are_refused() {
+        assert_eq!(
+            session("LOOK\n"),
+            format!("{GREETING}ERR 400 NOT_AUTHENTICATED\n")
+        );
+    }
+
+    #[test]
+    fn unknown_command_is_refused() {
+        assert_eq!(
+            session("NONSENSE\n"),
+            format!("{GREETING}ERR 400 UNKNOWN_COMMAND\n")
+        );
+    }
+
+    #[test]
+    fn verb_case_is_ignored() {
+        assert_eq!(
+            session("connect alice\nquit\n"),
+            format!("{GREETING}OK connected\nOK bye\n")
+        );
+    }
+
+    #[test]
+    fn connect_rejects_a_second_username() {
+        assert_eq!(
+            session("CONNECT alice bob\n"),
+            format!("{GREETING}ERR 400 BAD_ARGUMENTS\n")
+        );
+    }
+
+    #[test]
+    fn connecting_twice_is_refused() {
+        assert_eq!(
+            session("CONNECT alice\nCONNECT bob\n"),
+            format!("{GREETING}OK connected\nERR 400 ALREADY_AUTHENTICATED\n")
+        );
+    }
+
+    #[test]
+    fn quit_stops_reading_further_commands() {
+        assert_eq!(
+            session("CONNECT alice\nQUIT\nLOOK\n"),
+            format!("{GREETING}OK connected\nOK bye\n")
+        );
+    }
+
+    #[test]
+    fn several_commands_in_one_packet_are_all_handled() {
+        assert_eq!(
+            session("LOOK\nCONNECT alice\nQUIT\n"),
+            format!("{GREETING}ERR 400 NOT_AUTHENTICATED\nOK connected\nOK bye\n")
+        );
+    }
+}
