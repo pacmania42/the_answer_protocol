@@ -11,15 +11,28 @@ use tap_protocol::Response;
 
 const MAX_LINE_BYTES: usize = 1024;
 
-fn send(stream: &mut impl Write, response: &Response) -> std::io::Result<()> {
-    writeln!(stream, "{response}")
+fn send(
+    stream: &mut impl Write,
+    addr: &str,
+    player: Option<&str>,
+    response: &Response,
+) -> std::io::Result<()> {
+    let text = response.to_string();
+    writeln!(stream, "{response}")?;
+    log(Event::ResponseSent {
+        addr,
+        player,
+        response: &text,
+        code: response.code(),
+    });
+    Ok(())
 }
 
 fn handle_client(mut stream: TcpStream, client_addr: &str) -> std::io::Result<()> {
     let mut reader = BufReader::new(stream.try_clone()?);
     let mut message = String::new();
 
-    send(&mut stream, &Response::Hello)?;
+    send(&mut stream, client_addr, None, &Response::Hello)?;
 
     let mut player: Option<String> = None;
 
@@ -37,12 +50,14 @@ fn handle_client(mut stream: TcpStream, client_addr: &str) -> std::io::Result<()
             if bytes_read == MAX_LINE_BYTES {
                 log(Event::LineRejected {
                     addr: client_addr,
+                    player: player.as_deref(),
                     reason: RejectReason::TooLong,
                     bytes: bytes_read,
                 });
             } else {
                 log(Event::LineRejected {
                     addr: client_addr,
+                    player: player.as_deref(),
                     reason: RejectReason::NoNewline,
                     bytes: bytes_read,
                 });
@@ -52,6 +67,7 @@ fn handle_client(mut stream: TcpStream, client_addr: &str) -> std::io::Result<()
 
         log(Event::LineReceived {
             addr: client_addr,
+            player: player.as_deref(),
             line: message.trim(),
         });
 
@@ -66,7 +82,7 @@ fn handle_client(mut stream: TcpStream, client_addr: &str) -> std::io::Result<()
                 }
             }
             Ok(Command::Quit) => {
-                send(&mut stream, &Response::Bye)?;
+                send(&mut stream, client_addr, player.as_deref(), &Response::Bye)?;
                 break;
             }
             Err(e) => Response::Error(e.into()),
@@ -79,7 +95,7 @@ fn handle_client(mut stream: TcpStream, client_addr: &str) -> std::io::Result<()
             }
         };
 
-        send(&mut stream, &res)?;
+        send(&mut stream, client_addr, player.as_deref(), &res)?;
     }
 
     Ok(())
