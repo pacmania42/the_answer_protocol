@@ -1,4 +1,3 @@
-
 use std::str::FromStr;
 
 /// A command sent by a client
