@@ -62,3 +62,50 @@ impl fmt::Display for Response {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn successful_responses_match_the_rfc() {
+        assert_eq!(Response::Hello.to_string(), "OK hello proto=1");
+        assert_eq!(Response::Connected.to_string(), "OK connected");
+        assert_eq!(Response::Bye.to_string(), "OK bye");
+    }
+
+    #[test]
+    fn errors_render_code_then_name() {
+        assert_eq!(
+            Response::Error(ErrorKind::BadArguments).to_string(),
+            "ERR 400 BAD_ARGUMENTS"
+        );
+    }
+
+    #[test]
+    fn name_in_use_keeps_the_code_from_the_rfc() {
+        assert_eq!(ErrorKind::NameInUse.code(), 201);
+        assert_eq!(ErrorKind::NameInUse.name(), "NAME_IN_USE");
+        assert_eq!(
+            Response::Error(ErrorKind::NameInUse).to_string(),
+            "ERR 201 NAME_IN_USE"
+        );
+    }
+
+    #[test]
+    fn parse_errors_become_wire_errors() {
+        assert_eq!(
+            ErrorKind::from(ParseError::UnknownCommand),
+            ErrorKind::UnknownCommand
+        );
+        assert_eq!(
+            ErrorKind::from(ParseError::BadArguments),
+            ErrorKind::BadArguments
+        );
+    }
+
+    #[test]
+    fn display_adds_no_line_terminator() {
+        assert!(!Response::Hello.to_string().ends_with('\n'));
+    }
+}
