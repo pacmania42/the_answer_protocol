@@ -57,18 +57,19 @@ jq -r 'select(.event=="line_received").addr' tap.log | sort | uniq -c | sort -rn
 
 ## Protocol Implementation
 
-Deviations and documentation that differs from te RFC 42TAP
+Deviations and documentation that differs from the RFC 42TAP
 
 ### Error code 400 (added)
 
 The RFC defines no code for malformed input, while RFC:9.3 requires "appropriate
-error responses". We add one code with five messages:
+error responses". We add following messages:
 
 | Reply | Sent when |
 | --- | --- |
 | `ERR 400 UNKNOWN_COMMAND` | command name is not defined by the RFC |
 | `ERR 400 BAD_ARGUMENTS` | arguments missing, extra or unparseable |
 | `ERR 400 NOT_AUTHENTICATED` | any command except `CONNECT` before authentication |
+| `ERR 400 ALREADY_AUTHENTICATED` | `CONNECT` on an already authenticated connection |
 | `ERR 400 LINE_TOO_LONG` | line exceeds the limit below |
 | `ERR 400 INVALID_ENCODING` | line is not valid UTF-8 |
 
