@@ -28,17 +28,21 @@ fn send(
     Ok(())
 }
 
-fn handle_client(mut stream: TcpStream, client_addr: &str) -> std::io::Result<()> {
-    let mut reader = BufReader::new(stream.try_clone()?);
+fn run_session(
+    input: &mut impl BufRead,
+    output: &mut impl Write,
+    client_addr: &str,
+) -> std::io::Result<()> {
     let mut message = String::new();
 
-    send(&mut stream, client_addr, None, &Response::Hello)?;
+    send(output, client_addr, None, &Response::Hello)?;
 
     let mut player: Option<String> = None;
 
     loop {
         message.clear();
-        let bytes_read = (&mut reader)
+        let bytes_read = input
+            .by_ref()
             .take(MAX_LINE_BYTES as u64)
             .read_line(&mut message)?;
 
@@ -82,7 +86,7 @@ fn handle_client(mut stream: TcpStream, client_addr: &str) -> std::io::Result<()
                 }
             }
             Ok(Command::Quit) => {
-                send(&mut stream, client_addr, player.as_deref(), &Response::Bye)?;
+                send(output, client_addr, player.as_deref(), &Response::Bye)?;
                 break;
             }
             Err(e) => Response::Error(e.into()),
@@ -95,10 +99,15 @@ fn handle_client(mut stream: TcpStream, client_addr: &str) -> std::io::Result<()
             }
         };
 
-        send(&mut stream, client_addr, player.as_deref(), &res)?;
+        send(output, client_addr, player.as_deref(), &res)?;
     }
 
     Ok(())
+}
+
+fn handle_client(mut stream: TcpStream, client_addr: &str) -> std::io::Result<()> {
+    let mut reader = BufReader::new(stream.try_clone()?);
+    run_session(&mut reader, &mut stream, client_addr)
 }
 
 fn main() -> std::io::Result<()> {
