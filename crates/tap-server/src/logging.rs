@@ -1,3 +1,5 @@
+//! Structured logging: one JSON object per line on stdout
+
 use jiff::Timestamp;
 use serde::Serialize;
 
