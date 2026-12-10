@@ -5,12 +5,23 @@ use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 
 use crate::logging::{Event, RejectReason, log};
+use tap_protocol::Command;
+use tap_protocol::ErrorKind::{AlreadyAuthenticated, NotAuthenticated, UnknownCommand};
+use tap_protocol::Response;
 
 const MAX_LINE_BYTES: usize = 1024;
+
+fn send(stream: &mut impl Write, response: &Response) -> std::io::Result<()> {
+    writeln!(stream, "{response}")
+}
 
 fn handle_client(mut stream: TcpStream, client_addr: &str) -> std::io::Result<()> {
     let mut reader = BufReader::new(stream.try_clone()?);
     let mut message = String::new();
+
+    send(&mut stream, &Response::Hello)?;
+
+    let mut player: Option<String> = None;
 
     loop {
         message.clear();
@@ -43,7 +54,32 @@ fn handle_client(mut stream: TcpStream, client_addr: &str) -> std::io::Result<()
             addr: client_addr,
             line: message.trim(),
         });
-        stream.write_all(b"Message received!\n")?;
+
+        let command = message.parse::<Command>();
+        let res = match command {
+            Ok(Command::Connect { username }) => {
+                if player.is_none() {
+                    player = Some(username);
+                    Response::Connected
+                } else {
+                    Response::Error(AlreadyAuthenticated)
+                }
+            }
+            Ok(Command::Quit) => {
+                send(&mut stream, &Response::Bye)?;
+                break;
+            }
+            Err(e) => Response::Error(e.into()),
+            _ => {
+                if player.is_none() {
+                    Response::Error(NotAuthenticated)
+                } else {
+                    Response::Error(UnknownCommand)
+                }
+            }
+        };
+
+        send(&mut stream, &res)?;
     }
 
     Ok(())
