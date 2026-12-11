@@ -3,13 +3,13 @@ mod logging;
 mod session;
 
 use crate::logging::{Event, log};
-use crate::session::handle_client;
+use crate::session::{Registry, handle_client, new_registry};
 use std::net::{TcpListener, TcpStream};
 use std::{env, thread};
 
-fn serve_connection(stream: TcpStream, client_addr: &str) {
+fn serve_connection(stream: TcpStream, client_addr: &str, names_registry: &Registry) {
     log(Event::ConnOpen { addr: client_addr });
-    if let Err(e) = handle_client(stream, client_addr) {
+    if let Err(e) = handle_client(stream, client_addr, names_registry) {
         let error = format!("Error handling client {e}");
         log(Event::ClientError {
             addr: client_addr,
@@ -33,6 +33,8 @@ fn main() -> std::io::Result<()> {
         listen_addr: &addr.to_string(),
     });
 
+    let names_registry = new_registry();
+
     // TODO for stream, set_nodelay ?
     for stream in listener.incoming() {
         match stream {
@@ -41,10 +43,14 @@ fn main() -> std::io::Result<()> {
                     .peer_addr()
                     .map_or_else(|_| String::from("unknown"), |a| a.to_string());
                 let client_addr_thread = client_addr.clone();
+                let names_registry_thread = names_registry.clone();
 
-                let spawn_result = thread::Builder::new()
-                    .name(client_addr.clone())
-                    .spawn(move || serve_connection(stream, &client_addr_thread));
+                let spawn_result =
+                    thread::Builder::new()
+                        .name(client_addr.clone())
+                        .spawn(move || {
+                            serve_connection(stream, &client_addr_thread, &names_registry_thread)
+                        });
 
                 if let Err(e) = spawn_result {
                     log(Event::SpawnFailed {
