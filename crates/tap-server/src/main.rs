@@ -1,9 +1,12 @@
 //! TAP server. Owner: A. The game rules live in the `tap-engine` crate.
 mod logging;
+mod registry;
 mod session;
+mod wire;
 
 use crate::logging::{Event, log};
-use crate::session::{Registry, handle_client, new_registry};
+use crate::registry::{Registry, new_registry};
+use crate::session::handle_client;
 use std::net::{TcpListener, TcpStream};
 use std::{env, thread};
 
