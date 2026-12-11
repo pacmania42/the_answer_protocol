@@ -1,66 +1,13 @@
 //! One TAP session: greet, read a line, dispatch it, write the response
 
 use crate::logging::{Event, RejectReason, log};
-use std::collections::HashSet;
+use crate::registry::{PlayerName, Registry};
+use crate::wire::{MAX_LINE_BYTES, send};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpStream;
-use std::sync::{Arc, Mutex};
 use tap_protocol::Command;
 use tap_protocol::ErrorKind::{AlreadyAuthenticated, NameInUse, NotAuthenticated, UnknownCommand};
 use tap_protocol::Response;
-
-const MAX_LINE_BYTES: usize = 1024;
-
-pub(crate) type Registry = Arc<Mutex<HashSet<String>>>;
-pub(crate) fn new_registry() -> Registry {
-    Arc::new(Mutex::new(HashSet::new()))
-}
-
-struct PlayerName {
-    registry: Registry,
-    name: String,
-}
-
-impl PlayerName {
-    fn claim(registry: &Registry, name: String) -> Option<Self> {
-        let mut reg = registry.lock().unwrap_or_else(|e| e.into_inner());
-        if reg.insert(name.clone()) {
-            Some(Self {
-                registry: Arc::clone(registry),
-                name,
-            })
-        } else {
-            None
-        }
-    }
-    fn name(&self) -> &str {
-        &self.name
-    }
-}
-
-impl Drop for PlayerName {
-    fn drop(&mut self) {
-        let mut reg = self.registry.lock().unwrap_or_else(|e| e.into_inner());
-        reg.remove(&self.name);
-    }
-}
-
-fn send(
-    stream: &mut impl Write,
-    addr: &str,
-    player: Option<&str>,
-    response: &Response,
-) -> std::io::Result<()> {
-    let text = response.to_string();
-    writeln!(stream, "{response}")?;
-    log(Event::ResponseSent {
-        addr,
-        player,
-        response: &text,
-        code: response.code(),
-    });
-    Ok(())
-}
 
 fn run_session(
     input: &mut impl BufRead,
@@ -158,6 +105,8 @@ pub(crate) fn handle_client(
 
 #[cfg(test)]
 mod tests {
+    use crate::registry::new_registry;
+
     use super::*;
 
     const GREETING: &str = "OK hello proto=1\n";
