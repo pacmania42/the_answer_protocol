@@ -4,8 +4,20 @@ mod session;
 
 use crate::logging::{Event, log};
 use crate::session::handle_client;
-use std::env;
-use std::net::TcpListener;
+use std::net::{TcpListener, TcpStream};
+use std::{env, thread};
+
+fn serve_connection(stream: TcpStream, client_addr: &str) {
+    log(Event::ConnOpen { addr: client_addr });
+    if let Err(e) = handle_client(stream, client_addr) {
+        let error = format!("Error handling client {e}");
+        log(Event::ClientError {
+            addr: client_addr,
+            error: &error,
+        });
+    }
+    log(Event::ConnClose { addr: client_addr });
+}
 
 fn main() -> std::io::Result<()> {
     let host = env::var("TAP_HOST").unwrap_or_else(|_| "127.0.0.1".to_string());
@@ -28,15 +40,18 @@ fn main() -> std::io::Result<()> {
                 let client_addr = stream
                     .peer_addr()
                     .map_or_else(|_| String::from("unknown"), |a| a.to_string());
-                log(Event::ConnOpen { addr: &client_addr });
-                if let Err(e) = handle_client(stream, &client_addr) {
-                    let error = format!("Error handling client {e}");
-                    log(Event::ClientError {
+                let client_addr_thread = client_addr.clone();
+
+                let spawn_result = thread::Builder::new()
+                    .name(client_addr.clone())
+                    .spawn(move || serve_connection(stream, &client_addr_thread));
+
+                if let Err(e) = spawn_result {
+                    log(Event::SpawnFailed {
                         addr: &client_addr,
-                        error: &error,
+                        error: &e.to_string(),
                     });
                 }
-                log(Event::ConnClose { addr: &client_addr });
             }
             Err(e) => {
                 let error = format!("Error accepting stream {e}");
