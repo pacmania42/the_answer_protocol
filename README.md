@@ -42,10 +42,16 @@ Logs one line per event as JSON on **stdout**. To save it to file, run with `mak
 | `server_start` | INFO | `listen_addr` |
 | `conn_open` | INFO | `addr` |
 | `conn_close` | INFO | `addr` |
-| `line_received` | INFO | `addr`, `line` |
-| `line_rejected` | WARN | `addr`, `reason` = `too_long` \| `no_newline`, `bytes` |
+| `line_received` | INFO | `addr`, `player`, `line` |
+| `line_rejected` | WARN | `addr`, `player`, `reason` = `too_long` \| `no_newline`, `bytes` |
+| `response_sent` | INFO \| WARN \| ERROR | `addr`, `player`, `response`, `code` |
 | `accept_failed` | ERROR | `error` |
 | `client_error` | ERROR | `addr`, `error` |
+| `spawn_failed` | ERROR | `addr`, `error` |
+
+* `player` is `null` until the connection sends a valid `CONNECT`.
+* `code` is `null` on a success response, else the error code.
+* `response_sent` level: INFO if `code` is `null`, WARN below 900, ERROR from 900.
 
 For monitoring, rapid connections and command flooding shows as an high count for the same address:
 
