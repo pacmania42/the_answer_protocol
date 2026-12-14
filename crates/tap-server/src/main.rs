@@ -1,11 +1,14 @@
 //! TAP server. Owner: A. The game rules live in the `tap-engine` crate.
+mod logging;
 use std::env;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 
+use crate::logging::{Event, RejectReason, log};
+
 const MAX_LINE_BYTES: usize = 1024;
 
-fn handle_client(mut stream: TcpStream) -> std::io::Result<()> {
+fn handle_client(mut stream: TcpStream, client_addr: &str) -> std::io::Result<()> {
     let mut reader = BufReader::new(stream.try_clone()?);
     let mut message = String::new();
 
@@ -21,14 +24,25 @@ fn handle_client(mut stream: TcpStream) -> std::io::Result<()> {
 
         if !message.ends_with('\n') {
             if bytes_read == MAX_LINE_BYTES {
-                eprintln!("Error: Message too big, max {MAX_LINE_BYTES}! Disconnecting client");
+                log(Event::LineRejected {
+                    addr: client_addr,
+                    reason: RejectReason::TooLong,
+                    bytes: bytes_read,
+                });
             } else {
-                eprintln!("Error: No end of line found! Disconnecting client");
+                log(Event::LineRejected {
+                    addr: client_addr,
+                    reason: RejectReason::NoNewline,
+                    bytes: bytes_read,
+                });
             }
             break;
         }
 
-        eprintln!("Client said: {}", message.trim()); // TODO add to logging later
+        log(Event::LineReceived {
+            addr: client_addr,
+            line: message.trim(),
+        });
         stream.write_all(b"Message received!\n")?;
     }
 
@@ -45,7 +59,9 @@ fn main() -> std::io::Result<()> {
 
     let listener = TcpListener::bind((host.as_str(), port))?;
     let addr = listener.local_addr()?;
-    println!("Server listening on {addr} ...");
+    log(Event::ServerStart {
+        listen_addr: &addr.to_string(),
+    });
 
     // TODO for stream, set_nodelay ?
     for stream in listener.incoming() {
@@ -54,14 +70,19 @@ fn main() -> std::io::Result<()> {
                 let client_addr = stream
                     .peer_addr()
                     .map_or_else(|_| String::from("unknown"), |a| a.to_string());
-                eprintln!("Client connection open {client_addr}");
-                if let Err(e) = handle_client(stream) {
-                    eprintln!("Error handling client: {e}");
+                log(Event::ConnOpen { addr: &client_addr });
+                if let Err(e) = handle_client(stream, &client_addr) {
+                    let error = format!("Error handling client {e}");
+                    log(Event::ClientError {
+                        addr: &client_addr,
+                        error: &error,
+                    });
                 }
-                eprintln!("Client connection close {client_addr}");
+                log(Event::ConnClose { addr: &client_addr });
             }
             Err(e) => {
-                eprintln!("Error accepting stream: {e}");
+                let error = format!("Error accepting stream {e}");
+                log(Event::AcceptFailed { error: &error });
             }
         }
     }
