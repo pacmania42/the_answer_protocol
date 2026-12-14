@@ -35,6 +35,7 @@ pub enum Scope {
 pub enum ParseError {
     BadArguments,
     UnknownCommand,
+    ControlCharacter,
 }
 
 fn no_args(args: &str, cmd: Command) -> Result<Command, ParseError> {
@@ -105,6 +106,9 @@ impl FromStr for Command {
     fn from_str(line: &str) -> Result<Self, Self::Err> {
         let line = line.strip_suffix('\n').unwrap_or(line);
         let line = line.strip_suffix('\r').unwrap_or(line);
+        if line.chars().any(char::is_control) {
+            return Err(ParseError::ControlCharacter);
+        }
         let (command, args) = line.split_once(' ').unwrap_or((line, ""));
         let verb = command.to_ascii_uppercase();
         match verb.as_str() {
@@ -266,5 +270,60 @@ mod tests {
             })
         );
         assert_eq!("é".parse::<Command>(), Err(ParseError::UnknownCommand));
+    }
+
+    #[test]
+    fn a_bell_in_a_username_is_refused() {
+        assert_eq!(
+            "CONNECT a\u{7}b".parse::<Command>(),
+            Err(ParseError::ControlCharacter)
+        );
+    }
+
+    #[test]
+    fn an_escape_sequence_in_a_chat_message_is_refused() {
+        assert_eq!(
+            "CHAT GLOBAL \u{1b}[31mred".parse::<Command>(),
+            Err(ParseError::ControlCharacter)
+        );
+    }
+
+    #[test]
+    fn the_delete_character_is_refused() {
+        assert_eq!(
+            "CONNECT ali\u{7f}ce".parse::<Command>(),
+            Err(ParseError::ControlCharacter)
+        );
+    }
+
+    #[test]
+    fn a_c1_control_is_refused() {
+        assert_eq!(
+            "CONNECT a\u{85}b".parse::<Command>(),
+            Err(ParseError::ControlCharacter)
+        );
+    }
+
+    #[test]
+    fn a_tab_is_refused_and_is_not_an_argument_separator() {
+        assert_eq!(
+            "MOVE\tnorth".parse::<Command>(),
+            Err(ParseError::ControlCharacter)
+        );
+    }
+
+    #[test]
+    fn a_control_character_in_the_verb_is_not_an_unknown_command() {
+        assert_eq!(
+            "CON\u{1b}NECT alice".parse::<Command>(),
+            Err(ParseError::ControlCharacter)
+        );
+    }
+
+    #[test]
+    fn the_line_terminator_is_not_a_control_character() {
+        assert_eq!("LOOK\n".parse::<Command>(), Ok(Command::Look));
+        assert_eq!("LOOK\r\n".parse::<Command>(), Ok(Command::Look));
+        assert_eq!("LOOK\r".parse::<Command>(), Ok(Command::Look));
     }
 }

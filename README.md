@@ -62,7 +62,7 @@ Deviations and documentation that differs from te RFC 42TAP
 ### Error code 400 (added)
 
 The RFC defines no code for malformed input, while RFC:9.3 requires "appropriate
-error responses". We add one code with five messages:
+error responses". We add following messages:
 
 | Reply | Sent when |
 | --- | --- |
@@ -71,6 +71,7 @@ error responses". We add one code with five messages:
 | `ERR 400 NOT_AUTHENTICATED` | any command except `CONNECT` before authentication |
 | `ERR 400 LINE_TOO_LONG` | line exceeds the limit below |
 | `ERR 400 INVALID_ENCODING` | line is not valid UTF-8 |
+| `ERR 400 INVALID_CHARACTER` | line contains a control character |
 
 - `error-code = 3DIGIT` (RFC:4.1), the code is three digits as required
 - RFC:7.3 declares 4xx non-fatal, so a client from another implementation keeps
@@ -97,3 +98,6 @@ characters.
 - A trailing `\r`, `\n` or `\r\n` is accepted. RFC:4.1 ends a command with `LF`
   while RFC:3's `connect-command` ends with `CRLF`, so both are fine.
 - An unknown `GROUP` subcommand responds with `ERR 400 BAD_ARGUMENTS`.
+- A control character in the line responds with
+  `ERR 400 INVALID_CHARACTER` (RFC:9.2), so ANSI escape sequences
+  are refused.
