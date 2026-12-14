@@ -54,3 +54,37 @@ jq 'select(.level!="INFO")' tap.log
 jq -r 'select(.event=="conn_open").addr' tap.log | cut -d: -f1 | sort | uniq -c | sort -rn
 jq -r 'select(.event=="line_received").addr' tap.log | sort | uniq -c | sort -rn
 ```
+
+## Protocol Implementation
+
+Deviations and documentation that differs from te RFC 42TAP
+
+### Error code 400 (added)
+
+The RFC defines no code for malformed input, while RFC:9.3 requires "appropriate
+error responses". We add one code with five messages:
+
+| Reply | Sent when |
+| --- | --- |
+| `ERR 400 UNKNOWN_COMMAND` | command name is not defined by the RFC |
+| `ERR 400 BAD_ARGUMENTS` | arguments missing, extra or unparseable |
+| `ERR 400 NOT_AUTHENTICATED` | any command except `CONNECT` before authentication |
+| `ERR 400 LINE_TOO_LONG` | line exceeds the limit below |
+| `ERR 400 INVALID_ENCODING` | line is not valid UTF-8 |
+
+- `error-code = 3DIGIT` (RFC:4.1), the code is three digits as required
+- RFC:7.3 declares 4xx non-fatal, so a client from another implementation keeps
+  the connection open
+- The standard error table (RFC:8.2) already maps `404` to three different
+  messages, so one code with several messages follows the RFC's similar errors
+- `900`/`901` were rejected: 9xx asks the client to re-establish the connection,
+  which would drop a player for a typo
+
+All `400` errors are non-fatal: the server replies and keeps the connection open.
+
+### Line length
+
+RFC:9.4 recommends 1024 bytes per line. The server reads at most 1024 bytes
+including the terminating LF, so a command may carry 1023 bytes. The limit is
+counted in bytes, not characters, so a line of multi-byte UTF-8 holds fewer
+characters.
