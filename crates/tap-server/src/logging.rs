@@ -1,3 +1,5 @@
+//! Structured logging: one JSON object per line on stdout
+
 use jiff::Timestamp;
 use serde::Serialize;
 
@@ -45,6 +47,10 @@ pub(crate) enum Event<'a> {
         response: &'a str,
         code: Option<u16>,
     },
+    SpawnFailed {
+        addr: &'a str,
+        error: &'a str,
+    },
 }
 
 #[derive(Serialize)]
@@ -83,7 +89,9 @@ impl Event<'_> {
 
             Event::LineRejected { .. } => Level::Warn,
 
-            Event::AcceptFailed { .. } | Event::ClientError { .. } => Level::Error,
+            Event::AcceptFailed { .. } | Event::ClientError { .. } | Event::SpawnFailed { .. } => {
+                Level::Error
+            }
         }
     }
 }
