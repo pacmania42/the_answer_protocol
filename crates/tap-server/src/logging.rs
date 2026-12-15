@@ -30,12 +30,20 @@ pub(crate) enum Event<'a> {
     },
     LineReceived {
         addr: &'a str,
+        player: Option<&'a str>,
         line: &'a str,
     },
     LineRejected {
         addr: &'a str,
+        player: Option<&'a str>,
         reason: RejectReason,
         bytes: usize,
+    },
+    ResponseSent {
+        addr: &'a str,
+        player: Option<&'a str>,
+        response: &'a str,
+        code: Option<u16>,
     },
 }
 
@@ -68,6 +76,10 @@ impl Event<'_> {
             | Event::ConnOpen { .. }
             | Event::ConnClose { .. }
             | Event::LineReceived { .. } => Level::Info,
+
+            Event::ResponseSent { code: Some(c), .. } if *c >= 900 => Level::Error,
+            Event::ResponseSent { code: Some(_), .. } => Level::Warn,
+            Event::ResponseSent { code: None, .. } => Level::Info,
 
             Event::LineRejected { .. } => Level::Warn,
 
